@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+python-dotenv
+sqlalchemy>=2.0
+sqlglot
+psycopg2-binary
+PyMySQL
+anthropic

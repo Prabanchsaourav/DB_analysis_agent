@@ -1,0 +1,42 @@
+services:
+  app:
+    build: .
+    container_name: db-analysis-agent
+    ports:
+      - "${PORT:-8002}:${PORT:-8002}"
+    env_file:
+      - .env
+    environment:
+      # Inside the compose network the demo database is reachable as "db",
+      # always as the read-only role.
+      - DB_URL=postgresql+psycopg2://analyst_ro:analyst_ro@db:5432/${POSTGRES_DB:-sampledb}
+    volumes:
+      - ./output:/app/output
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: db-analysis-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-sampledb}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # Scripts in this directory run in filename order the first time the
+      # volume is empty: read-only role -> schema -> seed data -> grants.
+      - ./sample:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-sampledb}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:
