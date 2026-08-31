@@ -1,14 +1,18 @@
 """The agent entry point: runs the stages in order.
 
-    schema_extractor -> relation_mapper -> [schema_analyzer] -> [llm_analyst]
-        -> report_builder (technical Markdown) + business_report (client HTML)
+    schema_extractor -> relation_mapper -> data_profiler -> [schema_analyzer]
+        -> [ba_analyst] -> report_builder (technical Markdown)
+                         + business_report (client HTML)
 
-Two stages are conditional:
+Three stages are conditional:
 
-* `schema_analyzer` - the design rule engine, off unless ENABLE_ANALYSIS=true.
-* `llm_analyst` - the plain-English interpretation, on unless ENABLE_LLM=false.
-  If it cannot run (no credentials, over the token ceiling, API failure) the run
-  continues and both reports are produced from the measured facts alone.
+* `data_profiler` - reads the data in aggregate, on unless ENABLE_PROFILING=false.
+  It needs a live database; in DDL mode there is nothing to profile.
+* `schema_analyzer` - the design rule engine, off unless ENABLE_ANALYSIS=true. It
+  feeds the technical report only; the business report describes, it does not review.
+* `ba_analyst` - the business analysis, on unless ENABLE_LLM=false. If it cannot run
+  (no credentials, over the token ceiling, API failure) the run continues and both
+  reports are produced from the measured facts alone.
 
 Each stage writes its own artefact, so any one can be re-run alone while you are
 debugging. This runner sequences them, logs to output/agent.log, and records the
@@ -37,7 +41,9 @@ def parse_args():
     parser.add_argument("--analyze", action="store_true",
                         help="Also run the design rule engine and data classification")
     parser.add_argument("--no-llm", action="store_true",
-                        help="Skip the interpretation stage - measured facts only, no API call")
+                        help="Skip the analysis stage - measured facts only, no API call")
+    parser.add_argument("--no-profile", action="store_true",
+                        help="Skip the data profiling stage - structure only, no data reads")
     parser.add_argument("--name", help="Client or system name shown on the business report")
     parser.add_argument("--no-redact", action="store_true",
                         help="Do not mask sensitive column names in report.md")
@@ -63,7 +69,7 @@ def configure_logging(output_dir):
 
 
 def run(mode=None, exact_counts=False, redact=None, analyze_design=None,
-        interpret=None, system_name=None):
+        interpret=None, system_name=None, do_profile=None):
     """Runs the full pipeline and returns the artefacts. Used by the CLI and the server."""
     # Imported here, after OUTPUT_DIR is settled, because each module resolves
     # its own output paths at import time.
@@ -77,7 +83,9 @@ def run(mode=None, exact_counts=False, redact=None, analyze_design=None,
         analyze_design = os.getenv("ENABLE_ANALYSIS", "false").lower() == "true"
     if interpret is None:
         interpret = os.getenv("ENABLE_LLM", "true").lower() == "true"
-    total = 4 + int(analyze_design) + int(interpret)
+    if do_profile is None:
+        do_profile = os.getenv("ENABLE_PROFILING", "true").lower() == "true"
+    total = 4 + int(do_profile) + int(analyze_design) + int(interpret)
 
     logger = logging.getLogger("analysis-agent")
     log_audit("analysis_agent", "run_started", {"mode": mode or os.getenv("INPUT_MODE", "live")})
@@ -89,6 +97,20 @@ def run(mode=None, exact_counts=False, redact=None, analyze_design=None,
     relations = map_relations(schema)
 
     stage = 2
+    profile = None
+    if do_profile:
+        from data_profiler import profile as run_profile
+
+        stage += 1
+        logger.info(f"Stage {stage}/{total}: profiling the data")
+        try:
+            profile = run_profile(schema)
+        except Exception as exc:
+            # Profiling is evidence, not a prerequisite. Losing it costs depth in the
+            # report, not the run.
+            logger.error(f"Profiling failed, continuing on structure alone: {exc}")
+            log_audit("analysis_agent", "profiling_failed", {"error": str(exc)})
+
     findings = None
     if analyze_design:
         from schema_analyzer import analyze
@@ -100,8 +122,8 @@ def run(mode=None, exact_counts=False, redact=None, analyze_design=None,
     narrative = None
     if interpret:
         stage += 1
-        logger.info(f"Stage {stage}/{total}: interpreting the schema")
-        narrative = _interpret(schema, relations, findings, logger)
+        logger.info(f"Stage {stage}/{total}: analysing the business")
+        narrative = _analyse(schema, relations, profile, logger)
 
     stage += 1
     logger.info(f"Stage {stage}/{total}: building the technical report")
@@ -109,10 +131,11 @@ def run(mode=None, exact_counts=False, redact=None, analyze_design=None,
 
     stage += 1
     logger.info(f"Stage {stage}/{total}: building the business report")
-    build_business_report(schema, relations, narrative, system_name)
+    build_business_report(schema, relations, profile, narrative, system_name)
 
     log_audit("analysis_agent", "run_completed", {
         "tables": len(schema["tables"]),
+        "profiled": bool(profile),
         "analysis": analyze_design,
         "interpreted": bool(narrative),
         "findings": findings["finding_count"] if findings else None,
@@ -131,33 +154,34 @@ def run(mode=None, exact_counts=False, redact=None, analyze_design=None,
     return {
         "schema": schema,
         "relations": relations,
+        "profile": profile,
         "findings": findings,
         "narrative": narrative,
     }
 
 
-def _interpret(schema, relations, findings, logger):
-    """Runs the interpretation stage, or explains why it could not run.
+def _analyse(schema, relations, profile, logger):
+    """Runs the business analysis stage, or explains why it could not run.
 
-    A failure here must never lose the run: the measured facts are already
-    written, and both reports render without a narrative.
+    A failure here must never lose the run: the measured facts are already written,
+    and both reports render without a narrative.
     """
     from audit import log_audit
-    from llm_analyst import LLMUnavailable, analyse
+    from ba_analyst import LLMUnavailable, analyse
     from narrative_guard import verify
 
     try:
-        narrative = analyse(schema, relations, findings)
+        narrative = analyse(schema, relations, profile)
     except LLMUnavailable as exc:
-        logger.error(f"Interpretation skipped: {exc}")
-        log_audit("analysis_agent", "interpretation_skipped", {"reason": str(exc)})
+        logger.error(f"Analysis skipped: {exc}")
+        log_audit("analysis_agent", "analysis_skipped", {"reason": str(exc)})
         return None
     except Exception as exc:
-        logger.error(f"Interpretation failed: {exc}")
-        log_audit("analysis_agent", "interpretation_failed", {"error": str(exc)})
+        logger.error(f"Analysis failed: {exc}")
+        log_audit("analysis_agent", "analysis_failed", {"error": str(exc)})
         return None
 
-    checked = verify(narrative, schema)
+    checked = verify(narrative, schema, profile)
 
     import json
     from pathlib import Path as _Path
@@ -192,7 +216,8 @@ def main():
         result = run(args.mode, args.exact_counts, False if args.no_redact else None,
                      True if args.analyze else None,
                      False if args.no_llm else None,
-                     args.name or args.client)
+                     args.name or args.client,
+                     False if args.no_profile else None)
     except Exception as exc:
         logger.error(f"Analysis failed: {exc}")
         from audit import log_audit
@@ -207,16 +232,26 @@ def main():
         summary = result["findings"]["summary"]
         print(f"  Findings        : {summary['high']} high, {summary['medium']} medium, "
               f"{summary['low']} low, {summary['info']} info")
+    if result["profile"]:
+        measured = result["profile"]
+        print(f"  Data profile    : {measured['table_count']} tables, "
+              f"{measured['queries_run']} queries, "
+              f"{measured['vocabulary_columns']} column vocabularies")
+    else:
+        print("  Data profile    : not available (structure only)")
     if result["narrative"]:
         narrative = result["narrative"]
         verification = narrative.get("verification", {})
         print(f"  Business areas  : {len(narrative['domains'])} "
               f"({verification.get('tables_described', 0)}/"
               f"{verification.get('tables_total', 0)} tables described)")
-        print(f"  Interpretation  : {narrative['model']}, "
+        print(f"  Lifecycles      : {verification.get('lifecycles_verified', 0)} verified, "
+              f"{len(verification.get('invented_lifecycle_states', []))} state(s) removed")
+        print(f"  Analysis        : {narrative['model']}, "
+              f"{narrative.get('passes', 0)} passes, "
               f"${narrative['usage']['estimated_cost_usd']:.4f}")
     else:
-        print("  Interpretation  : not available (measured facts only)")
+        print("  Analysis        : not available (measured facts only)")
     print(f"  Technical report: {output_dir / 'report.md'}")
     print(f"  Business report : {output_dir / 'business_report.html'}")
     print("")

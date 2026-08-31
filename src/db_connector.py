@@ -48,20 +48,26 @@ def assert_select_only(sql: str) -> str:
     if not stripped.startswith(("select", "with", "show", "explain", "describe")):
         raise WriteAttemptError(f"Refusing non-read statement: {sql[:80]!r}")
     for keyword in WRITE_KEYWORDS:
-        if re.search(rf"(^|[\s(;,]){re.escape(keyword)}", stripped):
+        if re.search(rf"(^|[\s(;,]){re.escape(keyword)}\b", stripped):
             raise WriteAttemptError(f"Refusing statement containing {keyword!r}: {sql[:80]!r}")
     if ";" in stripped.rstrip(";"):
         raise WriteAttemptError("Refusing multi-statement SQL")
     return sql
 
 
-def build_readonly_engine(db_url=None) -> Engine:
-    """Creates a SQLAlchemy engine pinned to read-only sessions."""
+def build_readonly_engine(db_url=None, connect_args=None) -> Engine:
+    """Creates a SQLAlchemy engine pinned to read-only sessions.
+
+    `connect_args` is passed straight to the driver. The profiler uses it to set a
+    per-statement timeout, because doing that in SQL would need `SET`, which
+    `assert_select_only` rejects - correctly.
+    """
     db_url = db_url or os.getenv("DB_URL")
     if not db_url:
         raise ValueError("DB_URL is not set. Point it at a read-only database user.")
 
-    engine = create_engine(db_url, pool_pre_ping=True, future=True)
+    engine = create_engine(db_url, pool_pre_ping=True, future=True,
+                           connect_args=connect_args or {})
     dialect = engine.dialect.name
     prelude = READ_ONLY_PRELUDE.get(dialect, [])
 

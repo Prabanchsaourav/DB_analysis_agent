@@ -11,21 +11,22 @@ It is a sibling of `aisdlc-dev-orchestrator` and follows the same backend layout
 | | `output/report.md` | `output/business_report.html` |
 | --- | --- | --- |
 | For | Engineers | Business analysts, client-facing people |
-| Contains | Tables, columns, types, keys, indexes, relationships, ERD, design findings | What the system does, business areas, a domain map, a plain-English glossary, where the volume sits, risks as business consequences, what we could not determine, and questions for the client |
-| Produced by | Rules only — fully deterministic | The same facts, interpreted by Claude and checked against the real schema |
+| Contains | Tables, columns, types, keys, indexes, relationships, ERD, design findings | What the business does, its areas, a domain map, the entities and the lifecycles their data actually moves through, the processes that run across them, who uses it, a plain-English glossary, where the volume sits, what could not be determined, and questions for the client |
+| Produced by | Rules only — fully deterministic | The same facts plus an aggregate data profile, analysed by Claude and checked against the real schema and the real data |
 
 The HTML report is self-contained: styles inlined, diagram drawn as SVG, nothing fetched from the internet. Email it as one file, or print it to PDF from the browser.
 
 ## What it actually does
 
-A database holds two very different things: the **data** (business rows) and the **schema** (the description of that data). Every SQL database stores its own schema inside itself, in system tables called the *catalog*. This agent reads the catalog and **never reads a single business record**.
+A database holds two very different things: the **data** (business rows) and the **schema** (the description of that data). Every SQL database stores its own schema inside itself, in system tables called the *catalog*. This agent reads the catalog, and — optionally — reads the data itself, but **only ever in aggregate**: counts, distinct values, distributions, ranges. It never reads, stores or sends an individual record, and a column that looks personal or secret is counted but never characterised.
 
 From that it derives:
 
 1. **Structure** — per table: columns, types, nullability, defaults, primary key, unique and check constraints, indexes, comments, approximate row count.
 2. **Relations** — the foreign-key graph and what it implies: cardinality (`1-1`, `1-N`, `M-N`), junction tables, tables with no relationships, reference cycles, the most-connected tables, and an ERD. It also *infers* relationships nobody declared — a column named after another table's key with no foreign key behind it is a real relationship the database is not enforcing.
-3. **Interpretation** — what the system appears to be for, the tables grouped into named business areas, a one-line purpose per table, risks in business language, and the questions worth asking the client. This is the part a rule engine cannot do.
-4. **Design findings** *(optional, off by default)* — 14 rules over the structure. Set `ENABLE_ANALYSIS=true`.
+3. **Data profile** — read-only aggregates over the actual data: null rates, distinct counts, and for a column holding a small repeating vocabulary, the values themselves with their share of rows, plus ranges for dates and numbers. This is where a client's real vocabulary and lifecycle states come from — `orders.status` holding `pending / shipped / delivered / cancelled` is a fact read off the data, not a guess from the column name. A column whose name or sampled values look personal or secret is counted but never characterised; no individual record is ever read. Optional, on by default when there is a live database (`ENABLE_PROFILING=true`).
+4. **Business analysis** — what the organisation appears to do, the tables grouped into named business areas, the entities and the lifecycles their data moves through, the processes that run across areas, who uses the system, what is still active, a glossary of the client's own terms, and the questions worth asking the client. This is a description, not a review — no rule engine can do it, and it does not rate the schema or raise risks.
+5. **Design findings** *(optional, off by default)* — 14 rules over the structure, for the technical report only. Set `ENABLE_ANALYSIS=true`.
 
 | Severity | Rules |
 | --- | --- |
@@ -49,7 +50,7 @@ Enforced at four independent levels, so no single mistake can cause a write:
 
 ## What goes to the model, and what does not
 
-The interpretation stage is the only part that leaves the machine. It receives a compressed projection of the extracted structure — table and column names, types, keys, relationships, comments, approximate row counts. It never receives credentials, and never a business record, because the agent never reads one.
+The business analysis stage is the only part that leaves the machine. It receives a compressed projection of the extracted structure — table and column names, types, keys, relationships, comments, constraints, view SQL — plus the aggregate data profile: null rates, distinct counts, and the value distributions and ranges described above. It never receives credentials, and never an individual record. A column classified as personal or secret is represented only by a count, never a value.
 
 Three safeguards on the output:
 
@@ -62,25 +63,28 @@ Cost is controlled before the request, not after: the token count is checked aga
 ## System architecture
 
 ```
-schema_extractor -> relation_mapper -> [schema_analyzer] -> [llm_analyst]
-   schema.json       relations.json      findings.json       narrative.json
-                                                                   |
+schema_extractor -> relation_mapper -> data_profiler -> [schema_analyzer]
+   schema.json       relations.json     profile.json      findings.json
+                                              |
+                                        [ba_analyst] -> narrative.json
+                                              |
                           report_builder (report.md)  +  business_report (HTML)
 ```
 
 1. **Schema Extractor (`src/schema_extractor.py`)** — read-only introspection into the canonical `schema.json`.
 2. **Relation Mapper (`src/relation_mapper.py`)** — the FK graph, inferred relationships, the Mermaid ERD.
-3. **Schema Analyzer (`src/schema_analyzer.py`)** — the rule engine. Optional.
-4. **PII Classifier (`src/pii_classifier.py`)** — classifies sensitive columns. Part of the optional rule set.
-5. **Schema Projection (`src/schema_projection.py`)** — compresses and chunks the facts for the model. No API calls.
-6. **LLM Analyst (`src/llm_analyst.py`)** — the only file that calls an API.
-7. **Narrative Guard (`src/narrative_guard.py`)** — verifies the model's output against the schema.
-8. **Report Builder (`src/report_builder.py`)** — the technical Markdown report.
-9. **Business Report (`src/business_report.py`)** — the client-facing HTML report.
-10. **Analysis Agent (`src/analysis_agent.py`)** — runs the stages in order; the CLI entry point.
-11. **DB Connector (`src/db_connector.py`)** — the read-only engine and SQL guard.
-12. **Audit System (`src/audit.py`)** — structured log of every run, same format as the orchestrator's.
-13. **Web Server (`src/server.py`)** — FastAPI backend, dashboard and `/api/*`.
+3. **Data Profiler (`src/data_profiler.py`)** — reads the data in aggregate: null rates, distinct counts, value distributions, ranges. Needs a live database. Optional.
+4. **Schema Analyzer (`src/schema_analyzer.py`)** — the rule engine, for the technical report. Optional.
+5. **PII Classifier (`src/pii_classifier.py`)** — classifies sensitive columns, and gates what the profiler is allowed to characterise.
+6. **Schema Projection (`src/schema_projection.py`)** — compresses structure and profile into the compact form the model reads, and chunks it. No API calls.
+7. **BA Analyst (`src/ba_analyst.py`)** — the only file that calls an API. Three passes: orient, read each business area, synthesize.
+8. **Narrative Guard (`src/narrative_guard.py`)** — verifies the model's output against the schema and the profiled data, including that every claimed lifecycle state actually occurs.
+9. **Report Builder (`src/report_builder.py`)** — the technical Markdown report.
+10. **Business Report (`src/business_report.py`)** — the client-facing HTML report.
+11. **Analysis Agent (`src/analysis_agent.py`)** — runs the stages in order; the CLI entry point.
+12. **DB Connector (`src/db_connector.py`)** — the read-only engine and SQL guard.
+13. **Audit System (`src/audit.py`)** — structured log of every run, same format as the orchestrator's.
+14. **Web Server (`src/server.py`)** — FastAPI backend, dashboard and `/api/*`.
 
 ## Installation
 
@@ -99,11 +103,14 @@ DB_URL=postgresql+psycopg2://analyst_ro:analyst_ro@localhost:5433/sampledb
 DB_SCHEMAS=              # empty or * = every application schema this login can see
                          # (leave empty for the demo, which now has two)
 EXACT_ROW_COUNTS=false
+ENABLE_PROFILING=true
+PROFILE_MAX_DISTINCT=25
 ENABLE_LLM=true
 ANTHROPIC_API_KEY=
 LLM_MODEL=claude-opus-5
 LLM_MAX_INPUT_TOKENS=200000
 LLM_CHUNK_TABLE_COUNT=60
+LLM_CONCURRENCY=4
 ENABLE_ANALYSIS=false
 SYSTEM_NAME=Database Review
 OUTPUT_DIR=./output
@@ -155,6 +162,7 @@ Artefacts go to `output/clients/acme-retail/`, so one engagement never overwrite
 
 ```bash
 python3 src/analysis_agent.py --no-llm          # measured facts only, no API call
+python3 src/analysis_agent.py --no-profile      # skip data profiling, structure only
 python3 src/analysis_agent.py --analyze         # add the design rule engine
 python3 src/analysis_agent.py --exact-counts    # SELECT COUNT(*) instead of estimates
 python3 src/analysis_agent.py --name "Acme ERP" # heading on the business report
@@ -181,7 +189,9 @@ Each stage reads the previous stage's artefact and can be run alone:
 ```bash
 python3 src/schema_extractor.py     # -> schema.json
 python3 src/relation_mapper.py      # -> relations.json + erd.mmd
+python3 src/data_profiler.py        # -> profile.json       (needs a live database)
 python3 src/schema_analyzer.py      # -> findings.json      (optional stage)
+python3 src/ba_analyst.py           # -> narrative.json     (needs an API key)
 python3 src/report_builder.py       # -> report.md
 python3 src/business_report.py      # -> business_report.html
 ```
@@ -202,7 +212,7 @@ python3 tools/generate_large_schema.py --tables 400 --output ./output/large
 | `GET` | `/business` | The client-facing HTML report |
 | `GET` | `/api/status` | Which artefacts exist, and the last run time |
 | `GET` | `/api/schema` · `/api/relations` | The measured facts |
-| `GET` | `/api/narrative` | The interpretation — 404 when `ENABLE_LLM=false` |
+| `GET` | `/api/narrative` | The business analysis — 404 when `ENABLE_LLM=false` |
 | `GET` | `/api/findings` | Design findings — 404 unless `ENABLE_ANALYSIS=true` |
 | `GET` | `/api/report` | `report.md` as plain text |
 | `GET` | `/api/audit` · `/api/logs` | Run history and the log tail |
@@ -220,5 +230,5 @@ python3 tools/generate_large_schema.py --tables 400 --output ./output/large
 
 - Drift detection: compare two environments, or a schema file against a live database.
 - Performance analysis from `pg_stat_*` (index usage, unused indexes).
-- Data-quality checks (null rates, duplicates, orphan rows) — these read real records, so they need explicit client sign-off.
+- Deeper data-quality checks (duplicates, orphan rows, referential drift) beyond the aggregate profile in `src/data_profiler.py` — these would need to read individual records, so they need explicit client sign-off.
 - An orchestrator integration path, once we decide whether it reads the report or calls the API.

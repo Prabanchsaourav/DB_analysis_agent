@@ -63,6 +63,8 @@ def get_status():
     """What has been generated so far, so the dashboard knows whether to prompt a run."""
     artefacts = ["schema.json", "relations.json", "report.md", "erd.mmd",
                  "business_report.html"]
+    if os.getenv("ENABLE_PROFILING", "true").lower() == "true":
+        artefacts.append("profile.json")
     if analysis_enabled():
         artefacts.append("findings.json")
     if llm_enabled():

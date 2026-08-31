@@ -1,915 +1,458 @@
 # Database Analysis Report
 
 - **Source**: ddl (postgres)
-- **Schemas**: 
-- **Extracted**: 2026-08-21T15:23:18.853208
-- **Report generated**: 2026-08-21T15:23:22
-- **Tables**: 13 · **Views**: 0
+- **Schemas**: , hr
+- **Extracted**: 2026-08-24T15:27:15.458770
+- **Report generated**: 2026-08-24T15:29:18
+- **Tables**: 16 · **Views**: 0
 
 > This analysis reads database metadata only. No table rows were read; row counts come from the database's own catalog estimates unless marked *exact*.
->
-> Column names classified as personal or sensitive data are masked as `redacted_<category>_<n>`. The unmasked schema is in `output/schema.json`.
 
 ## Summary
 
-| Severity | Findings |
-| --- | --- |
-| HIGH | 14 |
-| MEDIUM | 26 |
-| LOW | 4 |
-| INFO | 15 |
-| **Total** | **59** |
-
-- Tables: **13**
-- Declared relationships: **12**
-- Relationships implied by naming but not enforced: **2**
+- Tables: **16**
+- Declared relationships: **14**
+- Relationships implied by naming but not enforced: **1**
 - Junction (many-to-many) tables: **1**
 - Tables with no relationships: **2**
 - Foreign key cycles: **0**
-- Columns classified as personal/sensitive: **22**
-
-## Findings
-
-### HIGH (14)
-
-**`fk-type-mismatch` — appointments**
-
-appointments.patient_id is INT but references patients.id which is SERIAL.
-
-*Why it matters:* Mismatched key types force an implicit cast on every join, which can stop the index being used, and the narrower side will overflow first - the child column runs out of range while the parent keeps growing.
-
-*Suggested fix:* Widen appointments.patient_id to SERIAL so both sides of the relationship are the same type.
-
-**`fk-type-mismatch` — appointments**
-
-appointments.doctor_id is INT but references doctors.id which is SERIAL.
-
-*Why it matters:* Mismatched key types force an implicit cast on every join, which can stop the index being used, and the narrower side will overflow first - the child column runs out of range while the parent keeps growing.
-
-*Suggested fix:* Widen appointments.doctor_id to SERIAL so both sides of the relationship are the same type.
-
-**`fk-type-mismatch` — billing**
-
-billing.patient_id is INT but references patients.id which is SERIAL.
-
-*Why it matters:* Mismatched key types force an implicit cast on every join, which can stop the index being used, and the narrower side will overflow first - the child column runs out of range while the parent keeps growing.
-
-*Suggested fix:* Widen billing.patient_id to SERIAL so both sides of the relationship are the same type.
-
-**`fk-type-mismatch` — billing**
-
-billing.appointment_id is INT but references appointments.id which is SERIAL.
-
-*Why it matters:* Mismatched key types force an implicit cast on every join, which can stop the index being used, and the narrower side will overflow first - the child column runs out of range while the parent keeps growing.
-
-*Suggested fix:* Widen billing.appointment_id to SERIAL so both sides of the relationship are the same type.
-
-**`fk-type-mismatch` — departments**
-
-departments.head_staff_id is INT but references staff.id which is SERIAL.
-
-*Why it matters:* Mismatched key types force an implicit cast on every join, which can stop the index being used, and the narrower side will overflow first - the child column runs out of range while the parent keeps growing.
-
-*Suggested fix:* Widen departments.head_staff_id to SERIAL so both sides of the relationship are the same type.
-
-**`fk-type-mismatch` — doctor_specialties**
-
-doctor_specialties.doctor_id is INT but references doctors.id which is SERIAL.
-
-*Why it matters:* Mismatched key types force an implicit cast on every join, which can stop the index being used, and the narrower side will overflow first - the child column runs out of range while the parent keeps growing.
-
-*Suggested fix:* Widen doctor_specialties.doctor_id to SERIAL so both sides of the relationship are the same type.
-
-**`fk-type-mismatch` — doctor_specialties**
-
-doctor_specialties.specialty_id is INT but references specialties.id which is SERIAL.
-
-*Why it matters:* Mismatched key types force an implicit cast on every join, which can stop the index being used, and the narrower side will overflow first - the child column runs out of range while the parent keeps growing.
-
-*Suggested fix:* Widen doctor_specialties.specialty_id to SERIAL so both sides of the relationship are the same type.
-
-**`fk-type-mismatch` — lab_results**
-
-lab_results.patient_id is INT but references patients.id which is SERIAL.
-
-*Why it matters:* Mismatched key types force an implicit cast on every join, which can stop the index being used, and the narrower side will overflow first - the child column runs out of range while the parent keeps growing.
-
-*Suggested fix:* Widen lab_results.patient_id to SERIAL so both sides of the relationship are the same type.
-
-**`fk-type-mismatch` — lab_results**
-
-lab_results.appointment_id is INT but references appointments.id which is SERIAL.
-
-*Why it matters:* Mismatched key types force an implicit cast on every join, which can stop the index being used, and the narrower side will overflow first - the child column runs out of range while the parent keeps growing.
-
-*Suggested fix:* Widen lab_results.appointment_id to SERIAL so both sides of the relationship are the same type.
-
-**`fk-type-mismatch` — medical_records**
-
-medical_records.patient_id is INT but references patients.id which is SERIAL.
-
-*Why it matters:* Mismatched key types force an implicit cast on every join, which can stop the index being used, and the narrower side will overflow first - the child column runs out of range while the parent keeps growing.
-
-*Suggested fix:* Widen medical_records.patient_id to SERIAL so both sides of the relationship are the same type.
-
-**`fk-type-mismatch` — medical_records**
-
-medical_records.appointment_id is INT but references appointments.id which is SERIAL.
-
-*Why it matters:* Mismatched key types force an implicit cast on every join, which can stop the index being used, and the narrower side will overflow first - the child column runs out of range while the parent keeps growing.
-
-*Suggested fix:* Widen medical_records.appointment_id to SERIAL so both sides of the relationship are the same type.
-
-**`fk-type-mismatch` — prescriptions**
-
-prescriptions.redacted_health_1 is INT but references medical_records.id which is SERIAL.
-
-*Why it matters:* Mismatched key types force an implicit cast on every join, which can stop the index being used, and the narrower side will overflow first - the child column runs out of range while the parent keeps growing.
-
-*Suggested fix:* Widen prescriptions.redacted_health_1 to SERIAL so both sides of the relationship are the same type.
-
-**`no-primary-key` — billing**
-
-Table 'billing' has no primary key.
-
-*Why it matters:* Without a primary key there is no reliable way to redacted_contact_1 a single row: updates and deletes can hit duplicates, most ORMs refuse to map the table, and logical replication cannot track changes.
-
-*Suggested fix:* Add a primary key - either a natural key that is genuinely unique, or a surrogate identity column.
-
-**`plaintext-secret` — staff**
-
-staff.redacted_secret_1 looks like a credential stored in a readable column.
-
-*Why it matters:* Anything readable in the database is readable to every backup, replica, dump and support query. Credentials should never be recoverable from storage.
-
-*Suggested fix:* Store a strong one-way hash (name it *_hash), or keep the secret in a vault and reference it.
-
-### MEDIUM (26)
-
-**`fk-no-index` — billing**
-
-Foreign key billing.patient_id -> patients has no supporting index.
-
-*Why it matters:* Every join across this relationship scans the whole child table, and so does the parent side of any DELETE or UPDATE of the referenced key - the database must check the child table for references and has no index to do it with.
-
-*Suggested fix:* CREATE INDEX ON billing (patient_id);
-
-**`fk-no-index` — billing**
-
-Foreign key billing.appointment_id -> appointments has no supporting index.
-
-*Why it matters:* Every join across this relationship scans the whole child table, and so does the parent side of any DELETE or UPDATE of the referenced key - the database must check the child table for references and has no index to do it with.
-
-*Suggested fix:* CREATE INDEX ON billing (appointment_id);
-
-**`fk-no-index` — departments**
-
-Foreign key departments.head_staff_id -> staff has no supporting index.
-
-*Why it matters:* Every join across this relationship scans the whole child table, and so does the parent side of any DELETE or UPDATE of the referenced key - the database must check the child table for references and has no index to do it with.
-
-*Suggested fix:* CREATE INDEX ON departments (head_staff_id);
-
-**`fk-no-index` — doctor_specialties**
-
-Foreign key doctor_specialties.specialty_id -> specialties has no supporting index.
-
-*Why it matters:* Every join across this relationship scans the whole child table, and so does the parent side of any DELETE or UPDATE of the referenced key - the database must check the child table for references and has no index to do it with.
-
-*Suggested fix:* CREATE INDEX ON doctor_specialties (specialty_id);
-
-**`fk-no-index` — lab_results**
-
-Foreign key lab_results.patient_id -> patients has no supporting index.
-
-*Why it matters:* Every join across this relationship scans the whole child table, and so does the parent side of any DELETE or UPDATE of the referenced key - the database must check the child table for references and has no index to do it with.
-
-*Suggested fix:* CREATE INDEX ON lab_results (patient_id);
-
-**`fk-no-index` — lab_results**
-
-Foreign key lab_results.appointment_id -> appointments has no supporting index.
-
-*Why it matters:* Every join across this relationship scans the whole child table, and so does the parent side of any DELETE or UPDATE of the referenced key - the database must check the child table for references and has no index to do it with.
-
-*Suggested fix:* CREATE INDEX ON lab_results (appointment_id);
-
-**`fk-no-index` — medical_records**
-
-Foreign key medical_records.patient_id -> patients has no supporting index.
-
-*Why it matters:* Every join across this relationship scans the whole child table, and so does the parent side of any DELETE or UPDATE of the referenced key - the database must check the child table for references and has no index to do it with.
-
-*Suggested fix:* CREATE INDEX ON medical_records (patient_id);
-
-**`fk-no-index` — medical_records**
-
-Foreign key medical_records.appointment_id -> appointments has no supporting index.
-
-*Why it matters:* Every join across this relationship scans the whole child table, and so does the parent side of any DELETE or UPDATE of the referenced key - the database must check the child table for references and has no index to do it with.
-
-*Suggested fix:* CREATE INDEX ON medical_records (appointment_id);
-
-**`fk-no-index` — prescriptions**
-
-Foreign key prescriptions.redacted_health_1 -> medical_records has no supporting index.
-
-*Why it matters:* Every join across this relationship scans the whole child table, and so does the parent side of any DELETE or UPDATE of the referenced key - the database must check the child table for references and has no index to do it with.
-
-*Suggested fix:* CREATE INDEX ON prescriptions (redacted_health_1);
-
-**`implied-fk` — insurance_claims**
-
-insurance_claims.patient_id looks like a reference to patients.id, but no foreign key constraint exists (confidence: high).
-
-*Why it matters:* The relationship is real in the application but invisible to the database, so nothing stops a row pointing at a parent that was deleted or never existed. Orphan rows accumulate silently.
-
-*Suggested fix:* Check for existing orphans, then add: ALTER TABLE insurance_claims ADD FOREIGN KEY (patient_id) REFERENCES patients(id);
-
-**`implied-fk` — staff**
-
-staff.department_id looks like a reference to departments.id, but no foreign key constraint exists (confidence: high).
-
-*Why it matters:* The relationship is real in the application but invisible to the database, so nothing stops a row pointing at a parent that was deleted or never existed. Orphan rows accumulate silently.
-
-*Suggested fix:* Check for existing orphans, then add: ALTER TABLE staff ADD FOREIGN KEY (department_id) REFERENCES departments(id);
-
-**`pii-column` — audit_logs**
-
-audit_logs.redacted_contact_1 looks like contact personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — billing**
-
-billing.redacted_financial_1 looks like financial personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — billing**
-
-billing.redacted_financial_2 looks like financial personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — doctors**
-
-doctors.redacted_contact_1 looks like contact personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — doctors**
-
-doctors.redacted_contact_2 looks like contact personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — lab_results**
-
-lab_results.redacted_health_1 looks like health personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — medical_records**
-
-medical_records.redacted_health_1 looks like health personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — patients**
-
-patients.redacted_contact_1 looks like contact personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — patients**
-
-patients.redacted_identity_1 looks like identity personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — patients**
-
-patients.redacted_contact_1 looks like contact personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — patients**
-
-patients.redacted_identity_2 looks like identity personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — patients**
-
-patients.redacted_contact_2 looks like contact personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — patients**
-
-patients.redacted_identity_3 looks like identity personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — prescriptions**
-
-prescriptions.redacted_health_1 looks like health personal data (confidence: medium).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-**`pii-column` — staff**
-
-staff.redacted_contact_1 looks like contact personal data (confidence: high).
-
-*Why it matters:* Personal data carries obligations regardless of where it sits: a named owner, a retention period, restricted access, and a plan for deletion requests.
-
-*Suggested fix:* Confirm the classification, restrict who can read the column, and record its retention rule.
-
-### LOW (4)
-
-**`duplicate-index` — appointments**
-
-Indexes 'idx_appt_patient' and 'idx_appt_patient_dup' on appointments cover the same columns (patient_id).
-
-*Why it matters:* A redundant index costs disk, is maintained on every insert, update and delete, and gives the planner nothing the first index did not.
-
-*Suggested fix:* DROP INDEX idx_appt_patient_dup;
-
-**`nullable-fk` — departments**
-
-departments.head_staff_id references staff but is nullable.
-
-*Why it matters:* A nullable foreign key means the relationship is optional. That is often intended, but when it is not, NULL becomes a second meaning for 'missing' that every query has to handle.
-
-*Suggested fix:* If the relationship is genuinely required, add NOT NULL. If it is optional, document what a NULL means here.
-
-**`nullable-fk` — lab_results**
-
-lab_results.appointment_id references appointments but is nullable.
-
-*Why it matters:* A nullable foreign key means the relationship is optional. That is often intended, but when it is not, NULL becomes a second meaning for 'missing' that every query has to handle.
-
-*Suggested fix:* If the relationship is genuinely required, add NOT NULL. If it is optional, document what a NULL means here.
-
-**`nullable-fk` — prescriptions**
-
-prescriptions.redacted_health_1 references medical_records but is nullable.
-
-*Why it matters:* A nullable foreign key means the relationship is optional. That is often intended, but when it is not, NULL becomes a second meaning for 'missing' that every query has to handle.
-
-*Suggested fix:* If the relationship is genuinely required, add NOT NULL. If it is optional, document what a NULL means here.
-
-### INFO (15)
-
-**`no-timestamps` — billing**
-
-Table 'billing' has no created_at / updated_at column.
-
-*Why it matters:* Without timestamps there is no way to tell when a row appeared or last changed, which makes incremental syncs, debugging and any audit question much harder.
-
-*Suggested fix:* Add created_at and updated_at with database defaults.
-
-**`no-timestamps` — departments**
-
-Table 'departments' has no created_at / updated_at column.
-
-*Why it matters:* Without timestamps there is no way to tell when a row appeared or last changed, which makes incremental syncs, debugging and any audit question much harder.
-
-*Suggested fix:* Add created_at and updated_at with database defaults.
-
-**`no-timestamps` — doctor_specialties**
-
-Table 'doctor_specialties' has no created_at / updated_at column.
-
-*Why it matters:* Without timestamps there is no way to tell when a row appeared or last changed, which makes incremental syncs, debugging and any audit question much harder.
-
-*Suggested fix:* Add created_at and updated_at with database defaults.
-
-**`no-timestamps` — insurance_claims**
-
-Table 'insurance_claims' has no created_at / updated_at column.
-
-*Why it matters:* Without timestamps there is no way to tell when a row appeared or last changed, which makes incremental syncs, debugging and any audit question much harder.
-
-*Suggested fix:* Add created_at and updated_at with database defaults.
-
-**`no-timestamps` — lab_results**
-
-Table 'lab_results' has no created_at / updated_at column.
-
-*Why it matters:* Without timestamps there is no way to tell when a row appeared or last changed, which makes incremental syncs, debugging and any audit question much harder.
-
-*Suggested fix:* Add created_at and updated_at with database defaults.
-
-**`no-timestamps` — medical_records**
-
-Table 'medical_records' has no created_at / updated_at column.
-
-*Why it matters:* Without timestamps there is no way to tell when a row appeared or last changed, which makes incremental syncs, debugging and any audit question much harder.
-
-*Suggested fix:* Add created_at and updated_at with database defaults.
-
-**`no-timestamps` — prescriptions**
-
-Table 'prescriptions' has no created_at / updated_at column.
-
-*Why it matters:* Without timestamps there is no way to tell when a row appeared or last changed, which makes incremental syncs, debugging and any audit question much harder.
-
-*Suggested fix:* Add created_at and updated_at with database defaults.
-
-**`no-timestamps` — specialties**
-
-Table 'specialties' has no created_at / updated_at column.
-
-*Why it matters:* Without timestamps there is no way to tell when a row appeared or last changed, which makes incremental syncs, debugging and any audit question much harder.
-
-*Suggested fix:* Add created_at and updated_at with database defaults.
-
-**`no-timestamps` — staff**
-
-Table 'staff' has no created_at / updated_at column.
-
-*Why it matters:* Without timestamps there is no way to tell when a row appeared or last changed, which makes incremental syncs, debugging and any audit question much harder.
-
-*Suggested fix:* Add created_at and updated_at with database defaults.
-
-**`orphan-table` — audit_logs**
-
-Table 'audit_logs' has no declared relationships in or out.
-
-*Why it matters:* Either it is genuinely standalone (settings, lookups, logs) or it is connected to the rest of the model only in application code, with nothing enforcing it.
-
-*Suggested fix:* Confirm it is meant to stand alone; if it is not, add the missing foreign keys.
-
-**`orphan-table` — insurance_claims**
-
-Table 'insurance_claims' has no declared relationships in or out.
-
-*Why it matters:* Either it is genuinely standalone (settings, lookups, logs) or it is connected to the rest of the model only in application code, with nothing enforcing it.
-
-*Suggested fix:* Confirm it is meant to stand alone; if it is not, add the missing foreign keys.
-
-**`unbounded-text` — appointments**
-
-appointments stores notes as unbounded text.
-
-*Why it matters:* Fine for genuine free text. When the value actually has a known maximum, an unbounded type moves validation entirely into application code, where it is easy to forget.
-
-*Suggested fix:* Use a bounded type or a CHECK constraint where a maximum length exists.
-
-**`unbounded-text` — audit_logs**
-
-audit_logs stores payload as unbounded text.
-
-*Why it matters:* Fine for genuine free text. When the value actually has a known maximum, an unbounded type moves validation entirely into application code, where it is easy to forget.
-
-*Suggested fix:* Use a bounded type or a CHECK constraint where a maximum length exists.
-
-**`unbounded-text` — medical_records**
-
-medical_records stores redacted_health_1, treatment as unbounded text.
-
-*Why it matters:* Fine for genuine free text. When the value actually has a known maximum, an unbounded type moves validation entirely into application code, where it is easy to forget.
-
-*Suggested fix:* Use a bounded type or a CHECK constraint where a maximum length exists.
-
-**`unbounded-text` — patients**
-
-patients stores redacted_contact_1 as unbounded text.
-
-*Why it matters:* Fine for genuine free text. When the value actually has a known maximum, an unbounded type moves validation entirely into application code, where it is easy to forget.
-
-*Suggested fix:* Use a bounded type or a CHECK constraint where a maximum length exists.
 
 ## Relationships
 
 | From | Columns | To | Cardinality | Enforced |
 | --- | --- | --- | --- | --- |
-| departments | head_staff_id | staff | 1-N | yes |
-| doctor_specialties | doctor_id | doctors | M-N | yes |
-| doctor_specialties | specialty_id | specialties | M-N | yes |
-| appointments | patient_id | patients | 1-N | yes |
-| appointments | doctor_id | doctors | 1-N | yes |
-| medical_records | patient_id | patients | 1-N | yes |
-| medical_records | appointment_id | appointments | 1-N | yes |
-| prescriptions | redacted_health_1 | medical_records | 1-N | yes |
-| billing | patient_id | patients | 1-N | yes |
-| billing | appointment_id | appointments | 1-N | yes |
-| lab_results | patient_id | patients | 1-N | yes |
-| lab_results | appointment_id | appointments | 1-N | yes |
-| staff | department_id | departments | 1-N | **no** (high confidence) |
-| insurance_claims | patient_id | patients | 1-N | **no** (high confidence) |
+| customer_profiles | customer_id | customers | 1-1 | yes |
+| user_accounts | customer_id | customers | 1-N | yes |
+| categories | parent_id | categories | 1-N | yes |
+| products | category_id | categories | 1-N | yes |
+| orders | customer_id | customers | 1-N | yes |
+| order_items | order_id | orders | 1-N | yes |
+| order_items | product_id | products | 1-N | yes |
+| product_tags | product_id | products | M-N | yes |
+| product_tags | tag_id | tags | M-N | yes |
+| employees | department_id | departments | 1-N | yes |
+| payroll_runs | approved_by | employees | 1-N | yes |
+| timesheets | employee_id | employees | 1-N | yes |
+| wishlists | customer_id | customers | 1-N | yes |
+| wishlists | product_id | products | 1-N | yes |
+| orders | legacy_customer_id | customers | 1-N | **no** (medium confidence) |
 
-**Junction tables (many-to-many):** doctor_specialties
+**Junction tables (many-to-many):** product_tags
 
-**Tables with no relationships:** audit_logs, insurance_claims
+**Self-referencing tables:** categories
+
+**Tables with no relationships:** app_settings, legacy_customer_import
 
 **Most connected tables:**
 
-- `appointments` — referenced by 3, references 2
-- `patients` — referenced by 4, references 0
-- `medical_records` — referenced by 1, references 2
-- `billing` — referenced by 0, references 2
-- `doctor_specialties` — referenced by 0, references 2
+- `customers` — referenced by 4, references 0
+- `products` — referenced by 3, references 1
+- `categories` — referenced by 2, references 1
+- `employees` — referenced by 2, references 1
+- `order_items` — referenced by 0, references 2
 
 ## Entity relationship diagram
 
 ```mermaid
 erDiagram
-    appointments {
-        serial id PK
-        int patient_id FK
-        int doctor_id FK
-        timestamp scheduled_at
-        varchar_20 status
-        text notes
-        timestamp created_at
+    app_settings {
+        bigserial id PK
+        varchar_80 key
+        text value
+        timestamptz updated_at
     }
-    audit_logs {
-        serial id PK
-        varchar_60 event_type
-        text payload
-        varchar_45 redacted_contact_1
-        timestamp created_at
+    categories {
+        bigserial id PK
+        varchar_80 name
+        bigint parent_id FK
     }
-    billing {
-        varchar_30 invoice_number
-        int patient_id FK
-        int appointment_id FK
-        decimal_10_2 amount
-        varchar_20 redacted_financial_2
-        varchar_30 redacted_financial_1
-        varchar_20 payment_status
+    customer_profiles {
+        bigserial id PK
+        bigint customer_id FK
+        jsonb preferences
+        timestamptz created_at
+    }
+    customers {
+        bigserial id PK
+        varchar_120 full_name
+        varchar_255 email
+        varchar_20 phone
+        date date_of_birth
+        varchar_200 address_line1
+        timestamptz created_at
+        timestamptz updated_at
     }
     departments {
-        serial id PK
+        bigserial id PK
         varchar_100 name
-        int floor_number
-        int head_staff_id FK
+        bigint manager_id
     }
-    doctor_specialties {
-        int doctor_id PK
-        int specialty_id PK
+    employees {
+        bigserial id PK
+        varchar_120 full_name
+        varchar_255 work_email
+        varchar_11 ssn
+        decimal_12_2 salary
+        bigint department_id FK
     }
-    doctors {
-        serial id PK
-        varchar_80 redacted_name_1
-        varchar_80 redacted_name_2
-        varchar_150 redacted_contact_1
-        varchar_20 redacted_contact_2
-        varchar_40 license_no
-        timestamp created_at
+    legacy_customer_import {
+        bigserial id PK
+        text col_01
+        text col_02
+        text col_03
+        text col_04
+        text col_05
+        text col_06
+        text col_07
+        text col_08
+        text col_09
+        text col_10
+        text col_11
+        string plus_33_more_columns
     }
-    insurance_claims {
-        serial id PK
-        int patient_id
-        varchar_40 claim_number
-        decimal_10_2 amount_claimed
-        decimal_10_2 amount_approved
+    order_items {
+        bigint order_id FK
+        bigint product_id FK
+        int quantity
+        decimal_12_2 unit_price
+    }
+    orders {
+        bigserial id PK
+        int customer_id FK
+        bigint legacy_customer_id
         varchar_20 status
+        decimal_12_2 total_amount
+        timestamptz created_at
     }
-    lab_results {
-        serial id PK
-        int patient_id FK
-        int appointment_id FK
-        varchar_150 test_name
-        varchar_200 result_value
-        varchar_5 redacted_health_1
-        timestamp tested_at
+    payroll_runs {
+        bigserial id PK
+        varchar_7 period
+        varchar_20 status
+        bigint approved_by FK
+        timestamptz created_at
     }
-    medical_records {
-        serial id PK
-        int patient_id FK
-        int appointment_id FK
-        text redacted_health_1
-        text treatment
-        timestamp recorded_at
+    product_tags {
+        bigint product_id PK
+        bigint tag_id PK
     }
-    patients {
-        serial id PK
-        varchar_80 redacted_name_1
-        varchar_80 redacted_name_2
-        varchar_11 redacted_identity_3
-        varchar_150 redacted_contact_1
-        varchar_20 redacted_contact_2
-        date redacted_identity_1
-        varchar_10 redacted_identity_2
-        text redacted_contact_1
-        timestamp created_at
-        timestamp updated_at
+    products {
+        bigserial id PK
+        varchar_40 SKU
+        varchar_200 productName
+        text description
+        decimal_12_2 price
+        bigint category_id FK
+        timestamptz created_at
     }
-    prescriptions {
-        serial id PK
-        int redacted_health_1 FK
-        varchar_200 drug_name
-        varchar_100 dosage
-        int duration_days
-        timestamp prescribed_at
+    tags {
+        bigserial id PK
+        varchar_50 name
     }
-    specialties {
-        serial id PK
-        varchar_100 name
+    timesheets {
+        bigserial id PK
+        bigint employee_id FK
+        date week_starting
+        decimal_5_2 hours
+        timestamptz created_at
     }
-    staff {
-        serial id PK
-        varchar_80 redacted_name_1
-        varchar_80 redacted_name_2
-        varchar_150 redacted_contact_1
-        varchar_100 redacted_secret_1
-        varchar_40 role
-        int department_id
-        timestamp hired_at
+    user_accounts {
+        bigserial id PK
+        bigint customer_id FK
+        varchar_60 username
+        varchar_255 password
+        text api_token
+        timestamptz last_login
     }
-    staff ||--o{ departments : "head_staff_id"
-    doctors ||--o{ doctor_specialties : "doctor_id"
-    specialties ||--o{ doctor_specialties : "specialty_id"
-    patients ||--o{ appointments : "patient_id"
-    doctors ||--o{ appointments : "doctor_id"
-    patients ||--o{ medical_records : "patient_id"
-    appointments ||--o{ medical_records : "appointment_id"
-    medical_records ||--o{ prescriptions : "redacted_health_1"
-    patients ||--o{ billing : "patient_id"
-    appointments ||--o{ billing : "appointment_id"
-    patients ||--o{ lab_results : "patient_id"
-    appointments ||--o{ lab_results : "appointment_id"
-    departments ||..o{ staff : "department_id (implied)"
-    patients ||..o{ insurance_claims : "patient_id (implied)"
+    wishlists {
+        bigserial id PK
+        bigint customer_id FK
+        bigint product_id FK
+        timestamptz created_at
+    }
+    customers ||--|| customer_profiles : "customer_id"
+    customers ||--o{ user_accounts : "customer_id"
+    categories ||--o{ categories : "parent_id"
+    categories ||--o{ products : "category_id"
+    customers ||--o{ orders : "customer_id"
+    orders ||--o{ order_items : "order_id"
+    products ||--o{ order_items : "product_id"
+    products ||--o{ product_tags : "product_id"
+    tags ||--o{ product_tags : "tag_id"
+    departments ||--o{ employees : "department_id"
+    employees ||--o{ payroll_runs : "approved_by"
+    employees ||--o{ timesheets : "employee_id"
+    customers ||--o{ wishlists : "customer_id"
+    products ||--o{ wishlists : "product_id"
+    customers ||..o{ orders : "legacy_customer_id (implied)"
 ```
-
-## Data classification
-
-22 column(s) across 8 table(s) look like personal or sensitive data. Classification is based on column names and types only - review it, do not trust it blindly.
-
-| Table | Column | Category | Confidence | Protected |
-| --- | --- | --- | --- | --- |
-| audit_logs | redacted_contact_1 | contact | high | no |
-| billing | redacted_financial_1 | financial | high | no |
-| billing | redacted_financial_2 | financial | high | no |
-| doctors | redacted_contact_1 | contact | high | no |
-| doctors | redacted_name_1 | name | high | no |
-| doctors | redacted_name_2 | name | high | no |
-| doctors | redacted_contact_2 | contact | high | no |
-| lab_results | redacted_health_1 | health | high | no |
-| medical_records | redacted_health_1 | health | high | no |
-| patients | redacted_contact_1 | contact | high | no |
-| patients | redacted_identity_1 | identity | high | no |
-| patients | redacted_contact_2 | contact | high | no |
-| patients | redacted_name_1 | name | high | no |
-| patients | redacted_identity_2 | identity | high | no |
-| patients | redacted_name_2 | name | high | no |
-| patients | redacted_contact_3 | contact | high | no |
-| patients | redacted_identity_3 | identity | high | no |
-| prescriptions | redacted_health_1 | health | medium | no |
-| staff | redacted_contact_1 | contact | high | no |
-| staff | redacted_name_1 | name | high | no |
-| staff | redacted_name_2 | name | high | no |
-| staff | redacted_secret_1 | secret | high | no |
 
 ## Tables
 
-### `appointments`
-
-Rows: unknown · Columns: 7 · Primary key: id
-
-| Column | Type | Null | Default | Key |
-| --- | --- | --- | --- | --- |
-| id | SERIAL | no |  | PK |
-| patient_id | INT | no |  | FK |
-| doctor_id | INT | no |  | FK |
-| scheduled_at | TIMESTAMP | no |  |  |
-| status | VARCHAR(20) | yes | 'scheduled' |  |
-| notes | TEXT | yes |  |  |
-| created_at | TIMESTAMP | yes | CURRENT_TIMESTAMP |  |
-
-- FK: (patient_id) -> patients(id)
-- FK: (doctor_id) -> doctors(id)
-
-- index `idx_appt_patient` on (patient_id)
-- index `idx_appt_patient_dup` on (patient_id)
-- index `idx_appt_doctor` on (doctor_id)
-
-- Findings: duplicate-index, fk-type-mismatch, unbounded-text
-
-### `audit_logs`
-
-Rows: unknown · Columns: 5 · Primary key: id
-
-| Column | Type | Null | Default | Key |
-| --- | --- | --- | --- | --- |
-| id | SERIAL | no |  | PK |
-| event_type | VARCHAR(60) | no |  |  |
-| payload | TEXT | yes |  |  |
-| redacted_contact_1 | VARCHAR(45) | yes |  |  |
-| created_at | TIMESTAMP | yes | CURRENT_TIMESTAMP |  |
-
-- Findings: orphan-table, pii-column, unbounded-text
-
-### `billing`
-
-Rows: unknown · Columns: 7 · Primary key: **none**
-
-| Column | Type | Null | Default | Key |
-| --- | --- | --- | --- | --- |
-| invoice_number | VARCHAR(30) | no |  |  |
-| patient_id | INT | no |  | FK |
-| appointment_id | INT | no |  | FK |
-| amount | DECIMAL(10, 2) | no |  |  |
-| redacted_financial_2 | VARCHAR(20) | yes |  |  |
-| redacted_financial_1 | VARCHAR(30) | yes |  |  |
-| payment_status | VARCHAR(20) | yes | 'pending' |  |
-
-- FK: (patient_id) -> patients(id)
-- FK: (appointment_id) -> appointments(id)
-
-- Findings: fk-no-index, fk-type-mismatch, no-primary-key, no-timestamps, pii-column
-
-### `departments`
+### `app_settings`
 
 Rows: unknown · Columns: 4 · Primary key: id
 
 | Column | Type | Null | Default | Key |
 | --- | --- | --- | --- | --- |
-| id | SERIAL | no |  | PK |
-| name | VARCHAR(100) | no |  |  |
-| floor_number | INT | yes |  |  |
-| head_staff_id | INT | yes |  | FK |
+| id | BIGSERIAL | no |  | PK |
+| key | VARCHAR(80) | no |  |  |
+| value | TEXT | yes |  |  |
+| updated_at | TIMESTAMPTZ | no | CURRENT_TIMESTAMP |  |
 
-- FK: (head_staff_id) -> staff(id)
+### `categories`
 
-- Findings: fk-no-index, fk-type-mismatch, no-timestamps, nullable-fk
-
-### `doctor_specialties`
-
-Rows: unknown · Columns: 2 · Primary key: doctor_id, specialty_id
+Rows: unknown · Columns: 3 · Primary key: id
 
 | Column | Type | Null | Default | Key |
 | --- | --- | --- | --- | --- |
-| doctor_id | INT | no |  | PK, FK |
-| specialty_id | INT | no |  | PK, FK |
+| id | BIGSERIAL | no |  | PK |
+| name | VARCHAR(80) | no |  |  |
+| parent_id | BIGINT | yes |  | FK |
 
-- FK: (doctor_id) -> doctors(id)
-- FK: (specialty_id) -> specialties(id)
+- FK: (parent_id) -> categories(id)
 
-- Findings: fk-no-index, fk-type-mismatch, no-timestamps
+- index `idx_categories_parent_id` on (parent_id)
 
-### `doctors`
+### `customer_profiles`
 
-Rows: unknown · Columns: 7 · Primary key: id
-
-| Column | Type | Null | Default | Key |
-| --- | --- | --- | --- | --- |
-| id | SERIAL | no |  | PK |
-| redacted_name_1 | VARCHAR(80) | no |  |  |
-| redacted_name_2 | VARCHAR(80) | no |  |  |
-| redacted_contact_1 | VARCHAR(150) | no |  |  |
-| redacted_contact_2 | VARCHAR(20) | yes |  |  |
-| license_no | VARCHAR(40) | no |  |  |
-| created_at | TIMESTAMP | yes | CURRENT_TIMESTAMP |  |
-
-- Findings: pii-column
-
-### `insurance_claims`
-
-Rows: unknown · Columns: 6 · Primary key: id
+Rows: unknown · Columns: 4 · Primary key: id
 
 | Column | Type | Null | Default | Key |
 | --- | --- | --- | --- | --- |
-| id | SERIAL | no |  | PK |
-| patient_id | INT | no |  |  |
-| claim_number | VARCHAR(40) | no |  |  |
-| amount_claimed | DECIMAL(10, 2) | no |  |  |
-| amount_approved | DECIMAL(10, 2) | yes |  |  |
-| status | VARCHAR(20) | yes | 'submitted' |  |
+| id | BIGSERIAL | no |  | PK |
+| customer_id | BIGINT | no |  | FK |
+| preferences | JSONB | yes |  |  |
+| created_at | TIMESTAMPTZ | no | CURRENT_TIMESTAMP |  |
 
-- Findings: implied-fk, no-timestamps, orphan-table
+- FK: (customer_id) -> customers(id)
 
-### `lab_results`
-
-Rows: unknown · Columns: 7 · Primary key: id
-
-| Column | Type | Null | Default | Key |
-| --- | --- | --- | --- | --- |
-| id | SERIAL | no |  | PK |
-| patient_id | INT | no |  | FK |
-| appointment_id | INT | yes |  | FK |
-| test_name | VARCHAR(150) | no |  |  |
-| result_value | VARCHAR(200) | yes |  |  |
-| redacted_health_1 | VARCHAR(5) | yes |  |  |
-| tested_at | TIMESTAMP | yes | CURRENT_TIMESTAMP |  |
-
-- FK: (patient_id) -> patients(id)
-- FK: (appointment_id) -> appointments(id)
-
-- Findings: fk-no-index, fk-type-mismatch, no-timestamps, nullable-fk, pii-column
-
-### `medical_records`
-
-Rows: unknown · Columns: 6 · Primary key: id
-
-| Column | Type | Null | Default | Key |
-| --- | --- | --- | --- | --- |
-| id | SERIAL | no |  | PK |
-| patient_id | INT | no |  | FK |
-| appointment_id | INT | no |  | FK |
-| redacted_health_1 | TEXT | no |  |  |
-| treatment | TEXT | yes |  |  |
-| recorded_at | TIMESTAMP | yes | CURRENT_TIMESTAMP |  |
-
-- FK: (patient_id) -> patients(id)
-- FK: (appointment_id) -> appointments(id)
-
-- Findings: fk-no-index, fk-type-mismatch, no-timestamps, pii-column, unbounded-text
-
-### `patients`
-
-Rows: unknown · Columns: 11 · Primary key: id
-
-| Column | Type | Null | Default | Key |
-| --- | --- | --- | --- | --- |
-| id | SERIAL | no |  | PK |
-| redacted_name_1 | VARCHAR(80) | no |  |  |
-| redacted_name_2 | VARCHAR(80) | no |  |  |
-| redacted_identity_3 | VARCHAR(11) | yes |  |  |
-| redacted_contact_2 | VARCHAR(150) | yes |  |  |
-| redacted_contact_3 | VARCHAR(20) | yes |  |  |
-| redacted_identity_1 | DATE | no |  |  |
-| redacted_identity_2 | VARCHAR(10) | yes |  |  |
-| redacted_contact_1 | TEXT | yes |  |  |
-| created_at | TIMESTAMP | yes | CURRENT_TIMESTAMP |  |
-| updated_at | TIMESTAMP | yes | CURRENT_TIMESTAMP |  |
-
-- Findings: pii-column, unbounded-text
-
-### `prescriptions`
-
-Rows: unknown · Columns: 6 · Primary key: id
-
-| Column | Type | Null | Default | Key |
-| --- | --- | --- | --- | --- |
-| id | SERIAL | no |  | PK |
-| redacted_health_1 | INT | yes |  | FK |
-| drug_name | VARCHAR(200) | no |  |  |
-| dosage | VARCHAR(100) | no |  |  |
-| duration_days | INT | yes |  |  |
-| prescribed_at | TIMESTAMP | yes | CURRENT_TIMESTAMP |  |
-
-- FK: (medical_record_id) -> medical_records(id)
-
-- Findings: fk-no-index, fk-type-mismatch, no-timestamps, nullable-fk, pii-column
-
-### `specialties`
-
-Rows: unknown · Columns: 2 · Primary key: id
-
-| Column | Type | Null | Default | Key |
-| --- | --- | --- | --- | --- |
-| id | SERIAL | no |  | PK |
-| name | VARCHAR(100) | no |  |  |
-
-- Findings: no-timestamps
-
-### `staff`
+### `customers`
 
 Rows: unknown · Columns: 8 · Primary key: id
 
 | Column | Type | Null | Default | Key |
 | --- | --- | --- | --- | --- |
-| id | SERIAL | no |  | PK |
-| redacted_name_1 | VARCHAR(80) | no |  |  |
-| redacted_name_2 | VARCHAR(80) | no |  |  |
-| redacted_contact_1 | VARCHAR(150) | no |  |  |
-| redacted_secret_1 | VARCHAR(100) | no |  |  |
-| role | VARCHAR(40) | yes |  |  |
-| department_id | INT | yes |  |  |
-| hired_at | TIMESTAMP | yes | CURRENT_TIMESTAMP |  |
+| id | BIGSERIAL | no |  | PK |
+| full_name | VARCHAR(120) | no |  |  |
+| email | VARCHAR(255) | no |  |  |
+| phone | VARCHAR(20) | yes |  |  |
+| date_of_birth | DATE | yes |  |  |
+| address_line1 | VARCHAR(200) | yes |  |  |
+| created_at | TIMESTAMPTZ | no | CURRENT_TIMESTAMP |  |
+| updated_at | TIMESTAMPTZ | no | CURRENT_TIMESTAMP |  |
 
-- Findings: implied-fk, no-timestamps, pii-column, plaintext-secret
+### `departments`
+
+Rows: unknown · Columns: 3 · Primary key: id
+
+| Column | Type | Null | Default | Key |
+| --- | --- | --- | --- | --- |
+| id | BIGSERIAL | no |  | PK |
+| name | VARCHAR(100) | no |  |  |
+| manager_id | BIGINT | yes |  |  |
+
+- index `idx_departments_manager_id` on (manager_id)
+
+### `employees`
+
+Rows: unknown · Columns: 6 · Primary key: id
+
+| Column | Type | Null | Default | Key |
+| --- | --- | --- | --- | --- |
+| id | BIGSERIAL | no |  | PK |
+| full_name | VARCHAR(120) | no |  |  |
+| work_email | VARCHAR(255) | yes |  |  |
+| ssn | VARCHAR(11) | yes |  |  |
+| salary | DECIMAL(12, 2) | yes |  |  |
+| department_id | BIGINT | yes |  | FK |
+
+- FK: (department_id) -> departments(id)
+
+- index `idx_employees_department_id` on (department_id)
+
+### `legacy_customer_import`
+
+Rows: unknown · Columns: 45 · Primary key: id
+
+| Column | Type | Null | Default | Key |
+| --- | --- | --- | --- | --- |
+| id | BIGSERIAL | no |  | PK |
+| col_01 | TEXT | yes |  |  |
+| col_02 | TEXT | yes |  |  |
+| col_03 | TEXT | yes |  |  |
+| col_04 | TEXT | yes |  |  |
+| col_05 | TEXT | yes |  |  |
+| col_06 | TEXT | yes |  |  |
+| col_07 | TEXT | yes |  |  |
+| col_08 | TEXT | yes |  |  |
+| col_09 | TEXT | yes |  |  |
+| col_10 | TEXT | yes |  |  |
+| col_11 | TEXT | yes |  |  |
+| col_12 | TEXT | yes |  |  |
+| col_13 | TEXT | yes |  |  |
+| col_14 | TEXT | yes |  |  |
+| col_15 | TEXT | yes |  |  |
+| col_16 | TEXT | yes |  |  |
+| col_17 | TEXT | yes |  |  |
+| col_18 | TEXT | yes |  |  |
+| col_19 | TEXT | yes |  |  |
+| col_20 | TEXT | yes |  |  |
+| col_21 | TEXT | yes |  |  |
+| col_22 | TEXT | yes |  |  |
+| col_23 | TEXT | yes |  |  |
+| col_24 | TEXT | yes |  |  |
+| col_25 | TEXT | yes |  |  |
+| col_26 | TEXT | yes |  |  |
+| col_27 | TEXT | yes |  |  |
+| col_28 | TEXT | yes |  |  |
+| col_29 | TEXT | yes |  |  |
+| col_30 | TEXT | yes |  |  |
+| col_31 | TEXT | yes |  |  |
+| col_32 | TEXT | yes |  |  |
+| col_33 | TEXT | yes |  |  |
+| col_34 | TEXT | yes |  |  |
+| col_35 | TEXT | yes |  |  |
+| col_36 | TEXT | yes |  |  |
+| col_37 | TEXT | yes |  |  |
+| col_38 | TEXT | yes |  |  |
+| col_39 | TEXT | yes |  |  |
+| col_40 | TEXT | yes |  |  |
+| col_41 | TEXT | yes |  |  |
+| col_42 | TEXT | yes |  |  |
+| col_43 | TEXT | yes |  |  |
+| col_44 | TEXT | yes |  |  |
+
+### `order_items`
+
+Rows: unknown · Columns: 4 · Primary key: **none**
+
+| Column | Type | Null | Default | Key |
+| --- | --- | --- | --- | --- |
+| order_id | BIGINT | no |  | FK |
+| product_id | BIGINT | no |  | FK |
+| quantity | INT | no | 1 |  |
+| unit_price | DECIMAL(12, 2) | no |  |  |
+
+- FK: (order_id) -> orders(id)
+- FK: (product_id) -> products(id)
+
+### `orders`
+
+Rows: unknown · Columns: 6 · Primary key: id
+
+| Column | Type | Null | Default | Key |
+| --- | --- | --- | --- | --- |
+| id | BIGSERIAL | no |  | PK |
+| customer_id | INT | no |  | FK |
+| legacy_customer_id | BIGINT | yes |  |  |
+| status | VARCHAR(20) | no | 'pending' |  |
+| total_amount | DECIMAL(12, 2) | no |  |  |
+| created_at | TIMESTAMPTZ | no | CURRENT_TIMESTAMP |  |
+
+- FK: (customer_id) -> customers(id)
+
+- index `idx_orders_customer_id` on (customer_id)
+- index `idx_orders_customer_dup` on (customer_id)
+
+### `payroll_runs`
+
+Rows: unknown · Columns: 5 · Primary key: id
+
+| Column | Type | Null | Default | Key |
+| --- | --- | --- | --- | --- |
+| id | BIGSERIAL | no |  | PK |
+| period | VARCHAR(7) | no |  |  |
+| status | VARCHAR(20) | no | 'draft' |  |
+| approved_by | BIGINT | yes |  | FK |
+| created_at | TIMESTAMPTZ | no | CURRENT_TIMESTAMP |  |
+
+- FK: (approved_by) -> employees(id)
+
+- index `idx_payroll_runs_approved_by` on (approved_by)
+
+### `product_tags`
+
+Rows: unknown · Columns: 2 · Primary key: product_id, tag_id
+
+| Column | Type | Null | Default | Key |
+| --- | --- | --- | --- | --- |
+| product_id | BIGINT | no |  | PK, FK |
+| tag_id | BIGINT | no |  | PK, FK |
+
+- FK: (product_id) -> products(id)
+- FK: (tag_id) -> tags(id)
+
+### `products`
+
+Rows: unknown · Columns: 7 · Primary key: id
+
+| Column | Type | Null | Default | Key |
+| --- | --- | --- | --- | --- |
+| id | BIGSERIAL | no |  | PK |
+| SKU | VARCHAR(40) | no |  |  |
+| productName | VARCHAR(200) | no |  |  |
+| description | TEXT | yes |  |  |
+| price | DECIMAL(12, 2) | no |  |  |
+| category_id | BIGINT | yes |  | FK |
+| created_at | TIMESTAMPTZ | no | CURRENT_TIMESTAMP |  |
+
+- FK: (category_id) -> categories(id)
+
+- index `idx_products_category_id` on (category_id)
+
+### `tags`
+
+Rows: unknown · Columns: 2 · Primary key: id
+
+| Column | Type | Null | Default | Key |
+| --- | --- | --- | --- | --- |
+| id | BIGSERIAL | no |  | PK |
+| name | VARCHAR(50) | no |  |  |
+
+### `timesheets`
+
+Rows: unknown · Columns: 5 · Primary key: id
+
+| Column | Type | Null | Default | Key |
+| --- | --- | --- | --- | --- |
+| id | BIGSERIAL | no |  | PK |
+| employee_id | BIGINT | no |  | FK |
+| week_starting | DATE | no |  |  |
+| hours | DECIMAL(5, 2) | no |  |  |
+| created_at | TIMESTAMPTZ | no | CURRENT_TIMESTAMP |  |
+
+- FK: (employee_id) -> employees(id)
+
+- index `idx_timesheets_employee_id` on (employee_id)
+
+### `user_accounts`
+
+Rows: unknown · Columns: 6 · Primary key: id
+
+| Column | Type | Null | Default | Key |
+| --- | --- | --- | --- | --- |
+| id | BIGSERIAL | no |  | PK |
+| customer_id | BIGINT | no |  | FK |
+| username | VARCHAR(60) | no |  |  |
+| password | VARCHAR(255) | no |  |  |
+| api_token | TEXT | yes |  |  |
+| last_login | TIMESTAMPTZ | yes |  |  |
+
+- FK: (customer_id) -> customers(id)
+
+### `wishlists`
+
+Rows: unknown · Columns: 4 · Primary key: id
+
+| Column | Type | Null | Default | Key |
+| --- | --- | --- | --- | --- |
+| id | BIGSERIAL | no |  | PK |
+| customer_id | BIGINT | no |  | FK |
+| product_id | BIGINT | no |  | FK |
+| created_at | TIMESTAMPTZ | no | CURRENT_TIMESTAMP |  |
+
+- FK: (customer_id) -> customers(id)
+- FK: (product_id) -> products(id)
+
+- index `idx_wishlists_customer_id` on (customer_id)
+- index `idx_wishlists_product_id` on (product_id)
